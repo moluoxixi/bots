@@ -46,6 +46,10 @@ class Tests(unittest.TestCase):
     def test_role_heading(self):
         self.edit(self.soul, lambda s:s.replace("## 职责边界","## other"))
         self.rejected("section mismatch")
+    def test_empty_role_section(self):
+        import re
+        self.edit(self.soul, lambda s:re.sub(r"(?ms)(^## 职责边界\n).*?(?=^## )", r"\1\n", s))
+        self.rejected("empty or too short section 职责边界")
     def test_duplicate(self):
         target = self.root / "it/engineering/backend/SOUL.md"
         self.edit(target, lambda s:s.split("\n",1)[0]+"\n"+self.soul.read_text(encoding="utf-8").split("\n",1)[1])
@@ -57,7 +61,7 @@ class Tests(unittest.TestCase):
             dest.parent.mkdir()
             dest.write_bytes(src.read_bytes())
             self.assertTrue(compare(src,dest)[0])
-            dest.write_bytes(src.read_bytes().replace(b"\n",b"\r\n"))
+            dest.write_bytes(src.read_text(encoding="utf-8").encode("utf-8").replace(b"\n",b"\r\n"))
             self.assertTrue(compare(src,dest)[0])
             dest.write_bytes(dest.read_bytes()+b"changed")
             self.assertFalse(compare(src,dest)[0])

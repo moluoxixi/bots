@@ -73,8 +73,9 @@ def validate(root=ROOT):
         if heads != required:
             errors.append(f"{rel}: section mismatch")
         chunks = re.split(r"^## .+$", content, flags=re.M)[1:]
-        if any(len(c.strip()) < 15 for c in chunks):
-            errors.append(f"{rel}: empty section")
+        for head, chunk in zip(heads, chunks):
+            if len(chunk.strip()) < 15:
+                errors.append(f"{rel}: empty or too short section {head}")
     for p in souls:
         rel = p.relative_to(root)
         if len(rel.parts) != 4:
