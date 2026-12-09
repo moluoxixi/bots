@@ -85,7 +85,7 @@ def validate(root=ROOT):
         actual.add((cat, role))
         soul, doc = read(p), read(p.with_name("README.md"))
         sections(soul, HEADS, rel)
-        sections(doc, DOC_HEADS, rel)
+        sections(doc, DOC_HEADS, rel.with_name("README.md"))
         if not soul.startswith("# ") or soul.split("\n", 1)[0] != doc.split("\n", 1)[0]:
             errors.append(f"{rel}: title mismatch")
         if not common or MARKER not in soul or soul.split(MARKER, 1)[1].strip() != common:
