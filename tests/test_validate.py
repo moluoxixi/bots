@@ -34,6 +34,12 @@ class Tests(unittest.TestCase):
     def test_external_link(self):
         self.edit(self.soul, lambda s:s+"\nhttps://example.invalid/prompt.md")
         self.rejected("external link forbidden")
+    def test_script_external_link(self):
+        (self.root / "tests" / "probe.mjs").write_text("fetch('https://example.invalid/prompt.md')", encoding="utf-8")
+        self.rejected("external link forbidden")
+    def test_script_loopback_allowed(self):
+        (self.root / "tests" / "probe.mjs").write_text("const base = 'http://127.0.0.1:1234'", encoding="utf-8")
+        self.assertEqual(validate(self.root), ([], 23))
     def test_escape(self):
         self.edit(self.soul, lambda s:s+"\n[escape](../../../../outside.md)")
         self.rejected("broken or escaping link")

@@ -47,6 +47,7 @@ MARKER = "## 共同工作约定\n"
 HEADS = ["身份与目标", "专业工作方式", "职责边界", "交付标准", "共同工作约定"]
 DOC_HEADS = ["安装与使用", "能力与工具", "正向任务", "反向验收", "证据与可选自动化"]
 EXTERNAL = re.compile(r"(?i)\b(?:https?|ftp|file|git|ssh)://|git@[^\s:]+:|\]\(\s*//")
+LOOPBACK = re.compile(r"(?i)\b(?:https?|ftp|file|git|ssh)://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?")
 SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[A-Z0-9]{16})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
 PRIVATE = {"memory.md", "memory", "bot.json", ".env", "credentials", "credentials.json", "secrets.json", "session.json", "sessions", "chats", "automations.json", "connectors.json"}
 
@@ -111,10 +112,10 @@ def validate(root=ROOT):
             continue
         if p.name.lower() in PRIVATE or p.name.lower().startswith(".env.") or p.suffix.lower() in {".sqlite", ".sqlite3", ".db", ".pem", ".key"}:
             errors.append(f"{rel}: private runtime file")
-        if not p.is_file() or p.suffix.lower() not in {".md", ".json", ".yml", ".yaml", ".toml"}:
+        if not p.is_file() or p.suffix.lower() not in {".md", ".json", ".yml", ".yaml", ".toml", ".mjs"}:
             continue
         body = read(p)
-        if EXTERNAL.search(body):
+        if EXTERNAL.search(LOOPBACK.sub("", body)):
             errors.append(f"{rel}: external link forbidden")
         if SECRET.search(body):
             errors.append(f"{rel}: possible secret")

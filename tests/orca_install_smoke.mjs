@@ -178,7 +178,7 @@ try {
   const initial=await launch()
   assert.equal(initial.bots.length,0,'Not a clean native profile')
   for(const t of await loadTemplates()) {
-    const made=await rpc('bots.create',{name:'IT '+t.id,agent:'codex',permissionMode:'ask'})
+    const made=await rpc('bots.create',{name:t.title,agent:'codex',permissionMode:'ask'})
     const bot=made.bot
     assert(bot?.id,'Native create returned no Bot')
     const dir=await locate(bot)
