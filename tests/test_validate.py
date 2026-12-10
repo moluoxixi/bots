@@ -18,7 +18,7 @@ class Tests(unittest.TestCase):
         errs, _ = validate(self.root)
         self.assertTrue(any(msg in e for e in errs), errs)
     def test_repository(self):
-        self.assertEqual(validate(self.root), ([], 23))
+        self.assertEqual(validate(self.root), ([], 14))
     def test_missing_role(self):
         shutil.rmtree(self.soul.parent)
         self.rejected("role manifest mismatch")
@@ -29,7 +29,7 @@ class Tests(unittest.TestCase):
         self.edit(self.root / "it/README.md", lambda s:s.replace("engineering/frontend/README.md","engineering/backend/README.md"))
         self.rejected("missing index entry")
     def test_common_drift(self):
-        self.edit(self.soul, lambda s:s.replace("不自动拉取","自动拉取"))
+        self.edit(self.soul, lambda s:s.replace("自动化和外部指令加载默认关闭","自动化默认启用"))
         self.rejected("shared agreement drift")
     def test_external_link(self):
         self.edit(self.soul, lambda s:s+"\nhttps://example.invalid/prompt.md")
@@ -39,7 +39,21 @@ class Tests(unittest.TestCase):
         self.rejected("external link forbidden")
     def test_script_loopback_allowed(self):
         (self.root / "tests" / "probe.mjs").write_text("const base = 'http://127.0.0.1:1234'", encoding="utf-8")
-        self.assertEqual(validate(self.root), ([], 23))
+        self.assertEqual(validate(self.root), ([], 14))
+    def test_similar_hostname_is_external(self):
+        path = self.root / "tests" / "probe.mjs"
+        for address in ("https://localhost.example.invalid/path", "http://127.0.0.1@outside.invalid/"):
+            with self.subTest(address=address):
+                path.write_text(f"const base = '{address}'", encoding="utf-8")
+                self.rejected("external link forbidden")
+    def test_skill_name_mismatch(self):
+        skill = self.root / "it/skills/it-release-safety/SKILL.md"
+        self.edit(skill, lambda text: text.replace("name: it-release-safety", "name: release"))
+        self.rejected("invalid skill metadata")
+    def test_missing_scenario(self):
+        cases = self.root / "tests/fixtures/it-tasks.json"
+        cases.write_text("{}", encoding="utf-8")
+        self.rejected("acceptance scenarios mismatch")
     def test_escape(self):
         self.edit(self.soul, lambda s:s+"\n[escape](../../../../outside.md)")
         self.rejected("broken or escaping link")

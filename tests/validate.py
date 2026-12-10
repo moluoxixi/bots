@@ -1,15 +1,12 @@
 """Offline repository lint; no Orca runtime is invoked."""
 from pathlib import Path
+import json
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = {
-    "product": [
-        "product-manager",
-        "business-analyst",
-        "competitor-analyst"
-    ],
+    "product": ["product-manager"],
     "design": [
         "ui-ux"
     ],
@@ -19,35 +16,20 @@ REQUIRED = {
         "backend",
         "mobile"
     ],
-    "quality": [
-        "code-reviewer",
-        "tester",
-        "ui-reviewer",
-        "performance"
-    ],
-    "operations": [
-        "devops",
-        "security",
-        "release-manager",
-        "incident-responder",
-        "technical-support"
-    ],
-    "management": [
-        "project-manager",
-        "bot-admin"
-    ],
-    "research": [
-        "technical-researcher",
-        "knowledge-manager",
-        "technical-writer",
-        "data-analyst"
-    ]
+    "quality": ["code-reviewer", "tester"],
+    "operations": ["devops", "security", "incident-responder"],
+    "management": ["project-manager"],
+    "research": ["technical-writer", "data-analyst"]
+}
+SKILLS = {
+    "it-verification-evidence": {"code-reviewer", "tester", "incident-responder", "security"},
+    "it-release-safety": {"architect", "backend", "devops"}
 }
 MARKER = "## 共同工作约定\n"
 HEADS = ["身份与目标", "专业工作方式", "职责边界", "交付标准", "共同工作约定"]
-DOC_HEADS = ["安装与使用", "能力与工具", "正向任务", "反向验收", "证据与可选自动化"]
+DOC_HEADS = ["安装与使用", "正向任务", "反向验收"]
 EXTERNAL = re.compile(r"(?i)\b(?:https?|ftp|file|git|ssh)://|git@[^\s:]+:|\]\(\s*//")
-LOOPBACK = re.compile(r"(?i)\b(?:https?|ftp|file|git|ssh)://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?")
+LOOPBACK = re.compile(r"""(?i)\bhttps?://(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?(?=[/?#\s"'\x60)\]>,;]|$)""")
 SECRET = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[A-Z0-9]{16})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
 PRIVATE = {"memory.md", "memory", "bot.json", ".env", "credentials", "credentials.json", "secrets.json", "session.json", "sessions", "chats", "automations.json", "connectors.json"}
 
@@ -95,14 +77,34 @@ def validate(root=ROOT):
         if body in bodies:
             errors.append(f"{rel}: duplicate role content")
         bodies.add(body)
-        if len(re.findall(r"^\d+\. ", soul, re.M)) < 4:
-            errors.append(f"{rel}: insufficient professional steps")
         if f"({cat}/{role}/README.md)" not in index:
             errors.append(f"{rel}: missing index entry")
         if "可观察的通过条件" not in doc:
             errors.append(f"{rel}: missing observable acceptance condition")
+        for skill, roles in SKILLS.items():
+            link = f"(../../skills/{skill}/SKILL.md)"
+            if (skill in soul) != (role in roles) or (link in doc) != (role in roles):
+                errors.append(f"{rel}: skill assignment mismatch for {skill}")
     if actual != expected:
         errors.append(f"role manifest mismatch: missing {expected - actual}, extra {actual - expected}")
+    installed_skills = {p.parent.name for p in (root / "it/skills").glob("*/SKILL.md")}
+    if installed_skills != SKILLS.keys():
+        errors.append("skill manifest mismatch")
+    for name in SKILLS:
+        skill = read(root / "it/skills" / name / "SKILL.md")
+        if not re.match(rf"\A---\nname: {re.escape(name)}\ndescription: \S[^\n]*\n---\n", skill):
+            errors.append(f"{name}: invalid skill metadata")
+    tasks = read(root / "tests/fixtures/it-tasks.json")
+    try:
+        cases = json.loads(tasks)
+    except ValueError:
+        cases = None
+    if (not isinstance(cases, dict)
+        or cases.keys() != {role for _, role in expected}
+        or any(not isinstance(case, dict) or case.keys() != {"normal", "complex", "exception"}
+               or not all(isinstance(task, str) and task.strip() for task in case.values())
+               for case in cases.values())):
+        errors.append("acceptance scenarios mismatch")
     for p in root.rglob("*"):
         rel = p.relative_to(root)
         if any(part in {".git", "__pycache__", ".local-evidence"} for part in rel.parts):

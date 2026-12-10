@@ -1,37 +1,43 @@
-# Bots
+# Orca Bot 岗位库
 
-按行业或使用场景维护本地 Bot 模板。目前仅支持 Orca；首批为 [IT 行业（23 个岗位）](it/README.md)。**当前是候选版本：安装与识别已在真实 Orca 上验收，岗位运行与协作尚未验收**，见 [验证记录](VERIFICATION.md)。这是模板库，不是运行平台：没有外部链接注入、远程提示词加载、第三方宿主适配、默认连接器或自动化。
-
-## Orca 的 Bot 机制（v1.4.301 实测）
-
-- **注册在 Orca 的 profile 状态里，目录是派生的。** 宿主在 `~/.orca/bots/<folder>/` 写 `bot.json`、`SOUL.md`、`AGENTS.md`、`CLAUDE.md`、`MEMORY.md` 和 `memory/`。Bot 列表只读注册库，**未注册的目录根本不会被枚举**。
-- **把目录复制进 `~/.orca/bots` 不会生效。** 实测放入一个含 `bot.json`/`SOUL.md`/`AGENTS.md`/`CLAUDE.md`/`MEMORY.md` 的完整目录后，`orca bot list` 仍显示 `No bots`。
-- **只有 Orca 桌面界面能创建 Bot。** `orca bot create` 只能从 Bot 会话里提议卡片，由所有者在界面确认；运行时虽有 `bots.create`，但只对所有者的渲染进程开放，命令行不暴露。内置模板写死在应用包内，不能从本地目录扩展。
-- **目录名由宿主按名称生成。** 取名称中的拉丁字母和数字转小写，其余字符转 `-` 并去掉首尾 `-`，截断到 40 字符；结果为空（如纯中文名）时回退为 `bot`，与已有目录冲突时依次加 `-2`、`-3`…。实测 `UI/UX 设计师`→`ui-ux`、`DevOps 工程师`→`devops`、`UI 验收师`→`ui`、`Bot 管理员`→`bot-5`。名称到目录的映射只在 `bot.json` 和注册记录里。
-- **SOUL.md 由宿主实时读取。** 替换文件后无需重启，`orca bot list` 的 `For:` 行立刻回读新内容。
-- **宿主的导入能力不是批量安装。** `orca bot import sources|plan|done` 与导入对话框面向其他应用的 Bot（OpenClaw、Hermes、OpenBot）或旧 Bot 导出的文件夹，由新 Bot 自己读取并配置，仍是一次一个。`bot-package` 是云端分享，需要账号和外链，本库不使用。
+[IT 行业](it/README.md)包含 14 个独立岗位和 2 个可选 Skills。当前为交付候选，测试覆盖和限制见[验证记录](VERIFICATION.md)。
 
 ## 安装
 
-1. 在 Orca 侧边栏 **Bots → + → 新建 bot**，填写岗位名（见 [IT 行业索引](it/README.md)）和一句身份说明，选择运行电脑与已登录的 Agent 后创建。宿主会建好目录、身份、记忆和 Home 会话。
-2. 找到该 Bot 的目录：在 `~/.orca/bots/*/bot.json` 里按 `name` 字段匹配，所在文件夹就是它。
-3. 把对应岗位的 `SOUL.md` **完整内容**保存为该 Bot 的 Soul：可以用 Soul 编辑器粘贴，也可以直接用本地编辑器替换 `~/.orca/bots/<folder>/SOUL.md`。不要复制或改写 `bot.json`、`AGENTS.md`、`CLAUDE.md`、`MEMORY.md`——宿主会重写它们。替换会覆盖宿主默认生成的 `## Never` 段，本库 SOUL 用「共同工作约定」的授权边界替代。
-4. 回读确认：`orca bot list` 中该 Bot 的 `For:` 行应显示 `SOUL.md` 的身份句；需要逐字节核对时运行下方 `verify_installed.py`。
-5. 开一个全新 Bot 会话，执行岗位 README 的正向任务和反向验收，记录真实输出、日志、截图、环境与未覆盖项。只问“你是什么角色”不算验收。
+1. 在 Orca 的 **Bots → + → 新建 Bot** 创建岗位。选择运行电脑与已登录的 Agent。Orca 保存注册信息，创建 Home 会话和 Bot 目录。安装到已有岗位时，先核对名称、身份、版本和自定义内容。
+2. 在宿主的 `~/.orca/bots/*/bot.json` 按 `name` 匹配，定位 Orca 创建的目录。实际路径以该宿主为准。已有同名 Bot 时在界面核对目标身份，避免新建重复岗位。
+3. 用 Soul 编辑器保存岗位的 `SOUL.md` 全文，或替换目标目录下的 `SOUL.md`。身份与引导文件由 Orca 管理，长期记忆由用户持有。
+4. 按[能力关系](it/audit.md#bot-与-skills)选配技能。将 Skill 文件夹复制到该 Bot 的 `skills/<名称>/SKILL.md`。Orca 给支持的 Agent 建立托管链接，直接写源文件夹即可。全局 Skills 无需修改。
+5. 用 `orca bot list` 核对岗位和用途。在新 Bot 聊天提交真实任务。技能装好后可以在 Bot 设置中的 Skills 查看发现来源及加载位置；用实际任务确认 Agent 能使用相应方法。
 
-模板不需要联网运行，也不要求 GitHub、Figma 或其他外部平台。本库不实现一键安装器，也不伪造导入协议；只承诺经宿主实测的路径。
+复制整个 Bot 目录会缺少宿主注册记录。CLI 的 `orca bot create` 是创建提议，需在 Orca 中由所有者确认。[公开指南对应的源码和本机核对](it/audit.md#宿主核对)。
 
-## 更新
+## 更新与重复安装
 
-1. 先备份该 Bot 目录，并记录用户定制：`SOUL.md`、`MEMORY.md`、`memory/`、`skills/`、连接器与自动化。
-2. 只用新版 `SOUL.md` 替换 `~/.orca/bots/<folder>/SOUL.md`，不动 `MEMORY.md`、`memory/`、`skills/`、`bot.json`、`AGENTS.md`、`CLAUDE.md`。
-3. `orca bot list` 回读确认，再开新会话复验角色行为；行为不符时用备份恢复。
+- 更新前保存原 Soul 和要更新的本地 Skill，核对自定义部分与模板差异。内容一致可直接复用，内容不同且需要保留时合并。技能同名时检查实际来源与用户改动。
+- 使用已注册的岗位，更新对应的 Soul 和已选装的 Skill。宿主维护的引导、身份、记忆、其他 Skills、连接器与自动化继续归原所有者管理。
+- 新聊天复验。需要撤回时恢复备份文件，核对哈希并再次运行受影响的任务。
+- 九个合并前岗位的迁移映射见[审核清单](it/audit.md#岗位取舍)。用新岗位接后续任务。旧记录含历史或定制时，可以保留至迁移确认。
 
 ## 卸载
 
-在 Orca 界面删除该 Bot，然后确认 `~/.orca/bots/<folder>` 是否已随之移除；宿主不保证一定清理目录，残留时手工删除该文件夹。**不要只手工删目录**：注册记录仍在，会留下一个读不到 Soul 的坏 Bot。
+在 Orca 删除对应注册。删除时根据界面选择是否一并删除 Bot 目录。保留目录可留档，也可能让以后重装得到一个带后缀的新目录。需要清理时先备份并核对身份、记忆、技能与协作历史。单移除 Skill 时删除经确认属于模板的 `skills/<名称>`，然后用新会话核对宿主刷新后的链接和发现结果。
 
-## 检查
+## 使用与排查
+
+| 情况 | 检查 |
+| --- | --- |
+| 找不到岗位 | 核对运行电脑、当前 profile、Orca Bot 开关和注册入口，再用 `orca bot list` 回读。 |
+| 名称或角色不一致 | 按 `bot.json` 确认目标，比较 Soul 内容，开新聊天并要求交付实际任务结果。 |
+| Skill 未出现 | 核对文件名、元数据和同名技能。检查 Agent 是否支持，查看 Bot 设置的技能列表并开新聊天。 |
+| 聊天启动但没有回复 | 检查 Agent 登录、配额、工具许可和会话错误。保留实际报错与可复查日志。 |
+| 缺少协作岗位或无 Git | 可以直接请求单岗位。使用[本地原生协作](it/collaboration.md)时先核对目标路径与成员。 |
+
+例如让后端工程师在本地实现幂等库存预留，再让测试工程师用原始要求和运行产物独立验证。每个岗位的使用示例见[索引](it/README.md)。所有基础任务可使用合成数据。所选 Agent 的订阅、权限、平台与本地工具决定实际执行能力。
+
+模型和思考强度按本次任务选择。清单、格式核对和消息分发可用轻量模型及低强度。日常实现与有明确条件的复验用均衡模型及中强度。跨系统迁移、复杂故障和高风险审查按证据缺口考虑更强模型或高强度。在 Orca 聊天的模型选择器调整当前会话，Worker 启动可显式传入 `--model` 与 `--effort`。SOUL 只定义岗位交付和权限，Agent 选择交由 Orca。
+
+## 维护
 
 ```sh
 python3 -B tests/validate.py
@@ -39,13 +45,4 @@ python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 python3 -B tests/verify_installed.py it/engineering/frontend/SOUL.md "/actual/orca/bot/SOUL.md"
 ```
 
-最后一条是只读回读验证，不能证明 Agent 实际遵循角色。CI 配置里另有一步在隔离 Linux profile 安装固定版本的官方 Orca，用宿主自身的 renderer RPC 创建 Bot、写入 Soul 并在重启后复核；它不使用用户账号，也不验证模型会话，本机未执行过。运行验收见 [场景矩阵](tests/scenarios.md)。没有 Orca 实际验收证据的候选不能发布成品。Python 3.10+，无第三方依赖。
-
-## 维护
-
-- it：行业模板，未来按需增加其他同级行业，不创建空目录。
-- shared：维护公共约定，所有 SOUL 自包含。
-- tests：结构检查、负向回归、安装回读与人工场景。
-- [贡献规范](CONTRIBUTING.md)、[AI 维护规则](AGENTS.md)、[验证记录](VERIFICATION.md)。
-
-此库只管理岗位模板，不造工作流、任务数据库或运行框架。开源许可证由仓库维护者另行决定。
+前两条是仓库检查，第三条是已注册 Soul 的只读回读对照。真实安装和分场景验证见[验收用例](tests/scenarios.md)、[验证记录](VERIFICATION.md)与[贡献规范](CONTRIBUTING.md)。宿主外的身份、配置和私人运行记录留在用户环境。
