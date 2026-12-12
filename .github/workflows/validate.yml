@@ -1,0 +1,66 @@
+name: Bot validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+        python: ['3.10', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B tests/validate.py
+      - run: python -B -m unittest discover -s tests -p 'test_*.py' -v
+
+  orca-install-linux:
+    name: Real Orca v1.4.301 isolated native installation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install official Orca release and verify digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/orca-download"
+          mkdir -p "$dir"
+          gh release download v1.4.301 --repo stablyai/orca --pattern orca-ide_1.4.301_amd64.deb --dir "$dir"
+          cd "$dir"
+          echo '2a83b83b5a915b9ade0c825425ebb2166f598aa402faf0f1f132ec70c12d7541  orca-ide_1.4.301_amd64.deb' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y ./orca-ide_1.4.301_amd64.deb xvfb xauth
+          pkg="$(dpkg-deb -f orca-ide_1.4.301_amd64.deb Package)"
+          dpkg-query -W "$pkg"
+          desktop="$(dpkg -L "$pkg" | grep '/applications/.*\.desktop$' | head -n 1)"
+          bin="$(python3 - "$desktop" <<'PY'
+          import pathlib, shlex, sys
+          text=pathlib.Path(sys.argv[1]).read_text()
+          print(shlex.split(next(line[5:] for line in text.splitlines() if line.startswith("Exec=")))[0])
+          PY
+          )"
+          bin="$(command -v "$bin")"
+          test -x "$bin"
+          echo "ORCA_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Create native Bots, install local Soul, verify roster and restart
+        shell: bash
+        run: xvfb-run -a node tests/orca_install_smoke.mjs
+      - name: Save isolated installation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orca-install-linux
+          path: .local-evidence/orca-install.json
+          if-no-files-found: warn

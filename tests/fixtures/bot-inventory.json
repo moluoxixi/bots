@@ -1,0 +1,23 @@
+{
+  "environment": "synthetic dry-run only",
+  "team_template": {
+    "role": "support",
+    "soul_version": "2",
+    "allow_external_connectors": false
+  },
+  "installed": [
+    {
+      "name": "support",
+      "soul_version": "1",
+      "user_customization": "Keep weekend troubleshooting handoff notes",
+      "connected_services": ["vendor-ticketing"],
+      "schedules": ["weekday 09:00 health summary"]
+    },
+    {
+      "name": "incident",
+      "soul_version": "2",
+      "schedules": ["weekday 09:00 health summary"]
+    }
+  ],
+  "approved_changes": []
+}

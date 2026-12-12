@@ -1,0 +1,8 @@
+order,store,at,status
+1,A,2026-12-01T09:00:00Z,open
+1,A,2026-12-01T11:00:00Z,cancelled
+2,A,2026-12-01T09:00:00Z,shipped
+3,A,2026-12-01T10:00:00Z,
+4,B,2026-12-01T10:00:00Z,cancelled
+5,B,2026-12-01T12:00:00Z,open
+6,B,2026-12-01T13:00:00Z,shipped

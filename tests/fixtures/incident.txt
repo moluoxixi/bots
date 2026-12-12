@@ -1,0 +1,6 @@
+2026-12-10T08:00:00Z release orders-worker service build 5
+2026-12-10T08:01:10Z user order import returned pending for 5 minutes in region A
+2026-12-10T08:01:12Z orders-worker request demo-001 startup failed: QUEUE_NAME missing
+2026-12-10T08:01:15Z metrics database select probe ok latency_ms=34
+2026-12-10T08:02:05Z historical: previous release sets QUEUE_NAME=orders-dev in local example
+2026-12-10T08:02:15Z operator note: region B has no probe configured
